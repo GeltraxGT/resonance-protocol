@@ -1,0 +1,233 @@
+{
+  "seed": 20261212,
+  "engine_params": {
+    "coherence_window": 3,
+    "resonance_threshold": 4.0,
+    "base_ttl": 10,
+    "max_ttl": 60
+  },
+  "patterns": {
+    "identical_burst": {
+      "description": "64 identical same-key requests in one tick",
+      "requests": 64,
+      "horizon_ticks": 10,
+      "modes": {
+        "naive": {
+          "requests": 64,
+          "upstream": 64,
+          "served": 64,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        },
+        "coalesce": {
+          "requests": 64,
+          "upstream": 1,
+          "served": 64,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 63,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        },
+        "resonance": {
+          "requests": 64,
+          "upstream": 1,
+          "served": 64,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 63,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        }
+      }
+    },
+    "opposing_pairs": {
+      "description": "32 balanced subscribe/unsubscribe pairs, in phase",
+      "requests": 64,
+      "horizon_ticks": 40,
+      "modes": {
+        "naive": {
+          "requests": 64,
+          "upstream": 64,
+          "served": 64,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        },
+        "coalesce": {
+          "requests": 64,
+          "upstream": 64,
+          "served": 64,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 3.0,
+          "max_latency_ticks": 3
+        },
+        "resonance": {
+          "requests": 64,
+          "upstream": 0,
+          "served": 0,
+          "cancelled": 64,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 3.0,
+          "max_latency_ticks": 3
+        }
+      }
+    },
+    "periodic_hot_key": {
+      "description": "burst of 8, then 2 every 4 ticks to tick 120, then silence to 200",
+      "requests": 68,
+      "horizon_ticks": 200,
+      "modes": {
+        "naive": {
+          "requests": 68,
+          "upstream": 68,
+          "served": 68,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        },
+        "coalesce": {
+          "requests": 68,
+          "upstream": 31,
+          "served": 68,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 37,
+          "mean_latency_ticks": 2.6471,
+          "max_latency_ticks": 3
+        },
+        "resonance": {
+          "requests": 68,
+          "upstream": 8,
+          "served": 68,
+          "cancelled": 0,
+          "cache_hits": 60,
+          "coalesced": 7,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        }
+      }
+    },
+    "random_unique_keys": {
+      "description": "300 unique keys, 3 per tick (expect no benefit, latency cost)",
+      "requests": 300,
+      "horizon_ticks": 110,
+      "modes": {
+        "naive": {
+          "requests": 300,
+          "upstream": 300,
+          "served": 300,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        },
+        "coalesce": {
+          "requests": 300,
+          "upstream": 300,
+          "served": 300,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 3.0,
+          "max_latency_ticks": 3
+        },
+        "resonance": {
+          "requests": 300,
+          "upstream": 300,
+          "served": 300,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 3.0,
+          "max_latency_ticks": 3
+        }
+      }
+    },
+    "mixed_zipf": {
+      "description": "2400 requests, 50 Zipf keys, 15% opposing polarity",
+      "requests": 2400,
+      "horizon_ticks": 250,
+      "modes": {
+        "naive": {
+          "requests": 2400,
+          "upstream": 2400,
+          "served": 2400,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        },
+        "coalesce": {
+          "requests": 2400,
+          "upstream": 1374,
+          "served": 2400,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 1026,
+          "mean_latency_ticks": 2.1012,
+          "max_latency_ticks": 3
+        },
+        "resonance": {
+          "requests": 2400,
+          "upstream": 911,
+          "served": 2051,
+          "cancelled": 349,
+          "cache_hits": 867,
+          "coalesced": 306,
+          "mean_latency_ticks": 1.4729,
+          "max_latency_ticks": 3
+        }
+      }
+    },
+    "phase_misaligned_opposing": {
+      "description": "24 opposing pairs 5 ticks apart (window 3: no cancellation)",
+      "requests": 48,
+      "horizon_ticks": 245,
+      "modes": {
+        "naive": {
+          "requests": 48,
+          "upstream": 48,
+          "served": 48,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 0.0,
+          "max_latency_ticks": 0
+        },
+        "coalesce": {
+          "requests": 48,
+          "upstream": 48,
+          "served": 48,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 3.0,
+          "max_latency_ticks": 3
+        },
+        "resonance": {
+          "requests": 48,
+          "upstream": 48,
+          "served": 48,
+          "cancelled": 0,
+          "cache_hits": 0,
+          "coalesced": 0,
+          "mean_latency_ticks": 3.0,
+          "max_latency_ticks": 3
+        }
+      }
+    }
+  }
+}
