@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance Protocol — wave interference demo</title>
+<meta name="description" content="In-browser simulation of the Resonance Protocol: identical requests amplify and coalesce, opposing requests cancel.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite">
+  <p class="loading-title">Loading the Resonance Protocol demo…</p>
+  <p class="loading-note">Preparing the wave canvas and the request-stream simulation.</p>
+</div>
+
+<main id="app" hidden>
+  <header>
+    <h1>Resonance Protocol</h1>
+    <p class="tagline">Requests as waves: identical requests arriving in phase
+      amplify and coalesce; opposing requests cancel by destructive interference.</p>
+    <p class="simulation-label" id="simulation-label">
+      <strong>Honest label:</strong> this is an <strong>in-browser simulation</strong>
+      mirroring the core rules (coherence window 3 ticks, resonance threshold 4,
+      standing-wave cache with refresh and decay). It makes no network requests and
+      talks to no server. The wave model is a metaphor with precise rules, not physics.
+      Cancellation is only safe for genuinely opposing, nettable intents
+      (subscribe/unsubscribe, prefetch/cancel-prefetch, increment/decrement) —
+      never for cancelling a GET against a DELETE in a real system.
+    </p>
+  </header>
+
+  <section aria-labelledby="wave-heading">
+    <h2 id="wave-heading">1. Wave interference</h2>
+    <p>Two waves of amplitude 1.00 each. Move the phase slider: at 0° they are
+      <em>in phase</em> and amplify to a summed amplitude of 2.00; at 180° they are
+      <em>anti-phase</em> and cancel to 0.00. The thick line is the summed wave.</p>
+
+    <canvas id="wave-canvas" width="880" height="300" tabindex="0" role="img"
+      aria-label="Canvas drawing wave A (solid thin line), wave B (dashed thin line) and their summed wave (thick line). Use the phase slider, or focus this canvas and press the left and right arrow keys, to change the phase difference.">
+      Your browser does not support canvas. Wave A and wave B each have amplitude 1.00;
+      in phase they sum to 2.00, anti-phase they cancel to 0.00.
+    </canvas>
+
+    <ul class="legend" aria-label="Wave legend">
+      <li><span class="swatch swatch-a" aria-hidden="true"></span> Wave A — solid thin line, amplitude 1.00</li>
+      <li><span class="swatch swatch-b" aria-hidden="true"></span> Wave B — dashed thin line, amplitude 1.00</li>
+      <li><span class="swatch swatch-sum" aria-hidden="true"></span> Summed wave — thick line</li>
+    </ul>
+
+    <div class="controls">
+      <label for="phase-slider">Phase difference between wave A and wave B:
+        <output id="phase-value" for="phase-slider">0 degrees</output>
+      </label>
+      <input type="range" id="phase-slider" min="0" max="360" step="1" value="0"
+        aria-describedby="phase-help interference-status">
+      <p id="phase-help" class="help">Keyboard: focus the slider and use the arrow keys,
+        or focus the canvas and use the left and right arrow keys.</p>
+      <div class="button-row" role="group" aria-label="Phase presets">
+        <button type="button" id="preset-in-phase">In phase (0°)</button>
+        <button type="button" id="preset-quarter">Quarter phase (90°)</button>
+        <button type="button" id="preset-anti-phase">Anti-phase (180°)</button>
+        <button type="button" id="toggle-animation" aria-pressed="false">Pause wave animation</button>
+      </div>
+    </div>
+
+    <dl class="readouts">
+      <div><dt>Wave A amplitude</dt><dd id="amplitude-a">1.00</dd></div>
+      <div><dt>Wave B amplitude</dt><dd id="amplitude-b">1.00</dd></div>
+      <div><dt>Summed amplitude</dt><dd id="summed-amplitude" data-value="2.00">2.00</dd></div>
+    </dl>
+    <p id="interference-status" class="status" role="status" aria-live="polite">
+      Status: constructive interference — the waves amplify each other.
+    </p>
+    <p id="motion-note" class="help" hidden>Reduced motion is preferred in your system
+      settings, so the waves start paused. Press “Play wave animation” to move them.</p>
+  </section>
+
+  <section aria-labelledby="stream-heading">
+    <h2 id="stream-heading">2. Request-stream simulation</h2>
+    <p>Each request has a key and a polarity: <strong>+1</strong> (fetch/subscribe) or
+      <strong>−1</strong> (cancel/unsubscribe). Identical requests inside the coherence
+      window coalesce into one upstream call; enough amplitude (4 or more) forms a
+      <em>standing wave</em> — a cache entry that then serves hits directly. Opposing
+      pairs inside the window cancel and never go upstream. Unique keys gain nothing
+      and pay the waiting cost: that loss is part of the model, not hidden.</p>
+
+    <div class="button-row" role="group" aria-label="Send requests">
+      <button type="button" id="send-burst">Send identical burst (6 × +1, same key)</button>
+      <button type="button" id="send-opposing">Send opposing pair (+1 and −1, same key)</button>
+      <button type="button" id="send-unique">Send 4 unique keys (+1 each)</button>
+      <button type="button" id="toggle-periodic" aria-pressed="false">Start periodic hot key (1 × +1 per tick)</button>
+    </div>
+    <div class="button-row" role="group" aria-label="Simulation clock">
+      <button type="button" id="step-tick">Step one tick</button>
+      <button type="button" id="toggle-auto" aria-pressed="false">Run clock automatically</button>
+      <button type="button" id="flush-pending">Flush pending now</button>
+      <button type="button" id="reset-sim">Reset simulation</button>
+    </div>
+
+    <p id="sim-status" class="status" role="status" aria-live="polite">
+      Status: paused at tick 0. No requests yet.
+    </p>
+
+    <dl class="readouts counters">
+      <div><dt>Tick</dt><dd id="counter-tick">0</dd></div>
+      <div><dt>Requests received</dt><dd id="counter-requests">0</dd></div>
+      <div><dt>Upstream calls (resonance)</dt><dd id="counter-upstream">0</dd></div>
+      <div><dt>Upstream calls (naive, every request)</dt><dd id="counter-naive">0</dd></div>
+      <div><dt>Upstream calls saved vs naive</dt><dd id="counter-saved">0</dd></div>
+      <div><dt>Served</dt><dd id="counter-served">0</dd></div>
+      <div><dt>Cancelled by interference</dt><dd id="counter-cancelled">0</dd></div>
+      <div><dt>Coalesced (shared one upstream call)</dt><dd id="counter-coalesced">0</dd></div>
+      <div><dt>Standing-wave cache hits</dt><dd id="counter-cache-hits">0</dd></div>
+      <div><dt>Pending (waiting in coherence window)</dt><dd id="counter-pending">0</dd></div>
+    </dl>
+
+    <h3>Standing waves (live cache entries)</h3>
+    <p id="standing-status">None. Send an identical burst to form one.</p>
+    <ul id="standing-list"></ul>
+
+    <h3>Pending keys (inside the coherence window)</h3>
+    <p id="pending-status">Nothing pending.</p>
+    <ul id="pending-list"></ul>
+
+    <h3>Event log</h3>
+    <ol id="event-log" aria-live="polite" aria-label="Simulation event log"></ol>
+  </section>
+
+  <footer>
+    <p>Simulation only — the authoritative rules and measurements live in the
+      repository core, SPEC and benchmark. Zero external resources: this page
+      loads only its own stylesheet and script.</p>
+  </footer>
+</main>
+
+<noscript>
+  <p>This demo needs JavaScript for the in-browser simulation. The rules it mirrors:
+    identical requests in phase coalesce and can form a standing-wave cache;
+    opposing requests inside a coherence window cancel; only the net amplitude
+    goes upstream.</p>
+</noscript>
+
+<script src="resonance.js"></script>
+</body>
+</html>
