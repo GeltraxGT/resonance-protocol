@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Resonance Protocol CLI.
+
+Usage: bin/resonance <demo|bench>
+
+  demo   small scripted trace through the resonance engine, narrated
+         with the engine's own numbers (nothing invented)
+  bench  run bench/benchmark.py: six seeded patterns, naive vs
+         coalesce vs resonance, writes bench/results.json
+
+Exit codes: 0 success, 2 missing core 'resonance' package, 1 usage.
+"""
+
+import importlib.util
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+USAGE = "usage: resonance <demo|bench>"
+
+
+def _load_benchmark():
+    """Load bench/benchmark.py as a module (it is not a package)."""
+    path = ROOT / "bench" / "benchmark.py"
+    spec = importlib.util.spec_from_file_location("resonance_benchmark", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _missing_core():
+    print(
+        "error: core 'resonance' package not found; "
+        "nothing to run. (Slice A merges the core; this CLI never "
+        "fabricates output in its absence.)",
+        file=sys.stderr,
+    )
+    return 2
+
+
+def demo():
+    try:
+        from resonance import ResonanceEngine, WaveRequest
+    except ImportError:
+        return _missing_core()
+
+    engine = ResonanceEngine(mode="resonance")
+    print("Resonance Protocol demo (resonance mode, contract defaults)")
+    print("ticks are simulated; every number below is the engine's own.\n")
+
+    script = [
+        (0, [("hot-key", +1)] * 6,
+         "6 identical requests arrive in phase: they amplify/coalesce"),
+        (1, [("hot-key", +1)] * 2,
+         "2 more for the hot key (standing wave serves if formed)"),
+        (2, [("sub-topic", +1), ("sub-topic", -1)],
+         "subscribe + unsubscribe in phase: destructive interference"),
+        (3, [("lonely-key", +1)],
+         "one isolated request: pays the coherence window"),
+    ]
+    for tick, batch, narration in script:
+        result = engine.process_tick(
+            tick,
+            [WaveRequest(key=key, polarity=pol, tick=tick) for key, pol in batch],
+        )
+        print("tick %d: %s" % (tick, narration))
+        print(
+            "        upstream=%d served=%d cancelled=%d cache_hits=%d "
+            "coalesced=%d standing=%s"
+            % (
+                result.upstream,
+                result.served,
+                result.cancelled,
+                result.cache_hits,
+                result.coalesced,
+                ",".join(result.standing_keys) or "-",
+            )
+        )
+    # Let the coherence window expire for anything still pending.
+    for tick in range(4, 8):
+        engine.process_tick(tick, [])
+    engine.flush(7)
+    stats = engine.stats
+    print(
+        "\ntotals: requests=%d upstream=%d served=%d cancelled=%d "
+        "cache_hits=%d coalesced=%d mean_latency=%.2f ticks max=%d"
+        % (
+            stats.requests,
+            stats.upstream,
+            stats.served,
+            stats.cancelled,
+            stats.cache_hits,
+            stats.coalesced,
+            stats.mean_latency_ticks,
+            stats.max_latency_ticks,
+        )
+    )
+    print("naive mode would have sent all %d requests upstream." % stats.requests)
+    return 0
+
+
+def bench(argv):
+    benchmark = _load_benchmark()
+    if not benchmark.CORE_AVAILABLE:
+        return _missing_core()
+    return benchmark.main(argv)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv in (["-h"], ["--help"]):
+        print(USAGE)
+        print(__doc__.strip().split("\n\n", 1)[1])
+        return 0
+    if not argv:
+        print(USAGE, file=sys.stderr)
+        return 1
+    command, rest = argv[0], argv[1:]
+    if command == "demo" and not rest:
+        return demo()
+    if command == "bench":
+        return bench(rest)
+    print(USAGE, file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
